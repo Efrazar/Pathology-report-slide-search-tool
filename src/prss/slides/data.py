@@ -18,6 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 PANNUKE = ROOT / "data" / "raw" / "pannuke"
 TCGA_TILES = ROOT / "data" / "interim" / "tcga_tiles"
+TCGA_TILES_NORM = ROOT / "data" / "interim" / "tcga_tiles_norm"   # after stain normalisation (script 24)
 FOLDS = (1, 2, 3)
 
 
