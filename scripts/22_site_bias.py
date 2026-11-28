@@ -116,6 +116,8 @@ for c in sites:
 print(f"  {'all':<8}{same_site.mean():>10.1%}{expected.mean():>9.1%}")
 print(f"\nwhen the same patient is allowed, {share_same_patient:.1%} of the {args.k} nearest tiles are the same patient")
 
+if args.model == "smoke":   # never let a smoke test overwrite real results
+    raise SystemExit(0)
 out = ROOT / "results" / ("site_bias.json" if args.part == "tcga" else f"site_bias_{args.part}.json")
 json.dump(dict(model=args.model, part=args.part, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
                cv_splits=n_splits, probe=real, probe_shuffled_labels=chance,
