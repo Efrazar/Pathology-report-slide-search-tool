@@ -43,11 +43,17 @@ ap.add_argument("--part", default="tcga", choices=["tcga", "tcga_norm"],
                 help="tcga_norm: the stain-normalised tiles (script 24)")
 ap.add_argument("--k", type=int, default=10, help="neighbours for the search check")
 ap.add_argument("--shuffles", type=int, default=5, help="label-shuffled re-runs for the chance check")
+ap.add_argument("--exclude-sites", nargs="*", default=[],
+                help="leave these sites out, e.g. --exclude-sites A8 (A8 was scanned on a different scanner)")
 args = ap.parse_args()
 
 X = np.load(ROOT / "data" / "interim" / "embeddings" / f"{args.model}_{args.part}.npy")
 meta = pd.read_csv((TCGA_TILES if args.part == "tcga" else TCGA_TILES_NORM) / "meta.csv", dtype=str)
 assert len(X) == len(meta), f"embeddings and meta.csv disagree: re-run script 11 --dataset {args.part}"
+if args.exclude_sites:
+    keep = ~meta.site.isin(args.exclude_sites).to_numpy()
+    X, meta = X[keep], meta[keep].reset_index(drop=True)
+    print(f"left out sites: {', '.join(args.exclude_sites)}")
 site, patient = meta.site.to_numpy(), meta.patient.to_numpy()
 sites = sorted(set(site))
 pts_per_site = meta.groupby("site").patient.nunique()
@@ -118,8 +124,9 @@ print(f"\nwhen the same patient is allowed, {share_same_patient:.1%} of the {arg
 
 if args.model == "smoke":   # never let a smoke test overwrite real results
     raise SystemExit(0)
-out = ROOT / "results" / ("site_bias.json" if args.part == "tcga" else f"site_bias_{args.part}.json")
-json.dump(dict(model=args.model, part=args.part, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
+name = "site_bias" + ("" if args.part == "tcga" else f"_{args.part}") + "".join(f"_no-{c}" for c in args.exclude_sites)
+out = ROOT / "results" / f"{name}.json"
+json.dump(dict(model=args.model, part=args.part, excluded_sites=args.exclude_sites, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
                cv_splits=n_splits, probe=real, probe_shuffled_labels=chance,
                confusion=confusion_matrix(site, tile_pred, labels=sites).tolist(),
                search=dict(k=args.k, same_site=float(same_site.mean()), chance=float(expected.mean()),
