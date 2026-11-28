@@ -147,6 +147,7 @@ python scripts/23_slide_metadata.py         # scanner, magnification, compressio
 python scripts/24_stain_normalize_tcga.py   # same tiles, one standard H&E colour balance
 python scripts/11_embed_tiles.py --dataset tcga_norm
 python scripts/22_site_bias.py --part tcga_norm   # how much hospital signal is left without colour?
+python scripts/22_site_bias.py --exclude-sites A8 # without the one hospital on a different scanner
 # full run: same commands without --per-site 3 (12 patients per hospital); tiled slides are skipped
 ```
 
