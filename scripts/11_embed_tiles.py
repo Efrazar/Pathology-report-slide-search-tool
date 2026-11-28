@@ -38,7 +38,7 @@ import torch
 import torch.nn.functional as F
 import timm
 
-from prss.slides.data import FOLDS, PANNUKE, ROOT, load_fold, load_tcga_tiles
+from prss.slides.data import FOLDS, PANNUKE, ROOT, TCGA_TILES_NORM, load_fold, load_tcga_tiles
 
 MODELS = {
     # name: (timm id, extra create_model arguments, mean, std)
@@ -50,8 +50,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--model", default="hoptimus0", choices=list(MODELS))
 ap.add_argument("--batch", type=int, default=32, help="lower it if you get CUDA out of memory")
 ap.add_argument("--data", default=str(PANNUKE))
-ap.add_argument("--dataset", default="pannuke", choices=["pannuke", "tcga"],
-                help="tcga: the hospital-study tiles from script 21")
+ap.add_argument("--dataset", default="pannuke", choices=["pannuke", "tcga", "tcga_norm"],
+                help="tcga: the hospital-study tiles from script 21; tcga_norm: the same after script 24")
 ap.add_argument("--smoke", action="store_true", help="tiny random model, first 64 tiles per part")
 ap.add_argument("--limit", type=int, help="embed only the first N tiles per part (default: all; 64 with --smoke)")
 args = ap.parse_args()
@@ -78,8 +78,10 @@ out_dir.mkdir(parents=True, exist_ok=True)
 # For TCGA the saved "types" are the hospital (tissue source site) codes.
 if args.dataset == "pannuke":
     parts = [(f"fold{k}", lambda k=k: load_fold(k, args.data)) for k in FOLDS]
-else:
+elif args.dataset == "tcga":
     parts = [("tcga", load_tcga_tiles)]
+else:
+    parts = [("tcga_norm", lambda: load_tcga_tiles(TCGA_TILES_NORM))]
 
 for k, load in parts:
     images, types = load()

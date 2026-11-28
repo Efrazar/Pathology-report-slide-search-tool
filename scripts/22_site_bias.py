@@ -34,18 +34,20 @@ from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from prss.slides.data import ROOT, TCGA_TILES
+from prss.slides.data import ROOT, TCGA_TILES, TCGA_TILES_NORM
 from prss.slides.metrics import l2_normalize
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--model", default="hoptimus0")
+ap.add_argument("--part", default="tcga", choices=["tcga", "tcga_norm"],
+                help="tcga_norm: the stain-normalised tiles (script 24)")
 ap.add_argument("--k", type=int, default=10, help="neighbours for the search check")
 ap.add_argument("--shuffles", type=int, default=5, help="label-shuffled re-runs for the chance check")
 args = ap.parse_args()
 
-X = np.load(ROOT / "data" / "interim" / "embeddings" / f"{args.model}_tcga.npy")
-meta = pd.read_csv(TCGA_TILES / "meta.csv", dtype=str)
-assert len(X) == len(meta), "embeddings and meta.csv disagree: re-run script 11 --dataset tcga"
+X = np.load(ROOT / "data" / "interim" / "embeddings" / f"{args.model}_{args.part}.npy")
+meta = pd.read_csv((TCGA_TILES if args.part == "tcga" else TCGA_TILES_NORM) / "meta.csv", dtype=str)
+assert len(X) == len(meta), f"embeddings and meta.csv disagree: re-run script 11 --dataset {args.part}"
 site, patient = meta.site.to_numpy(), meta.patient.to_numpy()
 sites = sorted(set(site))
 pts_per_site = meta.groupby("site").patient.nunique()
@@ -114,8 +116,10 @@ for c in sites:
 print(f"  {'all':<8}{same_site.mean():>10.1%}{expected.mean():>9.1%}")
 print(f"\nwhen the same patient is allowed, {share_same_patient:.1%} of the {args.k} nearest tiles are the same patient")
 
-out = ROOT / "results" / "site_bias.json"
-json.dump(dict(model=args.model, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
+if args.model == "smoke":   # never let a smoke test overwrite real results
+    raise SystemExit(0)
+out = ROOT / "results" / ("site_bias.json" if args.part == "tcga" else f"site_bias_{args.part}.json")
+json.dump(dict(model=args.model, part=args.part, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
                cv_splits=n_splits, probe=real, probe_shuffled_labels=chance,
                confusion=confusion_matrix(site, tile_pred, labels=sites).tolist(),
                search=dict(k=args.k, same_site=float(same_site.mean()), chance=float(expected.mean()),
