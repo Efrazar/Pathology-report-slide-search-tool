@@ -4,6 +4,8 @@ Find trial-eligible patients in free-text pathology reports, and find similar ti
 
 This project continues my module from the DNA Forge AI x Bio Hackathon (November 2026), see [Hackathon_events](https://github.com/Efrazar/Hackathon_events). There, a rule-based criteria engine scored a mean F1 of 1.000 on 30 trial criteria, but the reports were computer-generated and very regular. The question here is what it takes to make the same approach hold up on real, messy pathology reports, and then to rebuild the slide side with open pathology foundation models.
 
+**Live demo: [efrazar-pathology-classifier.streamlit.app](https://efrazar-pathology-classifier.streamlit.app)**
+
 > Research project on public data. No medical claims; not for clinical decisions.
 
 ## Status
@@ -12,7 +14,7 @@ This project continues my module from the DNA Forge AI x Bio Hackathon (November
 |---|---|---|
 | 1. Reports | Trial criteria and T/N stage from TCGA pathology reports, scored against GDC clinical labels | Results below: mean F1 0.83 on 5 criteria, precision 94–97% |
 | 2. Slides | Organ classification and similar-slide search with an open foundation model; site-bias study | Baseline results below: 97.6% organ accuracy, precision at 1 of 0.98, frozen H-optimus-0 on PanNuke. Site-bias study done: the model recognises the hospital (89% of patients, chance 17%), and stain normalisation removes only a small part of it |
-| 3. Demo | Public Streamlit app on the public results | In progress: five pages (find patients, check a report, similar tissue, same hospital) run locally; deployment next |
+| 3. Demo | Public Streamlit app on the public results | **Live: [efrazar-pathology-classifier.streamlit.app](https://efrazar-pathology-classifier.streamlit.app)** (find patients, check a report, similar tissue, same hospital) |
 
 ## Results so far (Track 1)
 

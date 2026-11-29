@@ -25,21 +25,22 @@ if r:
 
 blob, offsets, tiles = bins["pannuke_tiles.bin"], index["offsets"], index["tiles"]
 types = sorted({tiles[q["tile"]]["type"] for q in index["queries"]})
-t = st.selectbox("Tissue type of the query", types)
+t = st.selectbox("Tissue type of the query", types, format_func=lambda x: x.replace("_", " "))
+name = t.replace("_", " ")
 qs = [q for q in index["queries"] if tiles[q["tile"]]["type"] == t]
 q = qs[pick(f"pannuke_{t}", len(qs))]
 
 hits = sum(tiles[n]["type"] == t for n in q["nb"])
 a, b = st.columns([1, 3])
-a.image(tile_bytes(blob, offsets, q["tile"]), caption=f"Query: {t}, fold {tiles[q['tile']]['fold']}", width="stretch")
-b.markdown(f"**{hits} of its {len(q['nb'])} nearest tiles are {t}.**  \n"
+a.image(tile_bytes(blob, offsets, q["tile"]), caption=f"Query: {name}, fold {tiles[q['tile']]['fold']}", width="stretch")
+b.markdown(f"**{hits} of its {len(q['nb'])} nearest tiles are {name}.**  \n"
            f"By chance you would expect {index['chance'][t]:.0%} ({index['chance'][t] * len(q['nb']):.1f} of {len(q['nb'])}), "
-           f"because that is the share of {t} tiles in the other folds.")
+           f"because that is the share of {name} tiles in the other folds.")
 cols = st.columns(5)
 for j, (n, s) in enumerate(zip(q["nb"], q["sim"])):
     same = tiles[n]["type"] == t
     cols[j % 5].image(tile_bytes(blob, offsets, n), width=130,
-                      caption=f"{'✅' if same else '❌'} {tiles[n]['type']} · similarity {s:.2f}")
+                      caption=f"{'✅' if same else '❌'} {tiles[n]['type'].replace('_', ' ')} · similarity {s:.2f}")
 st.caption("Tiles from PanNuke (CC BY-NC-SA 4.0, Gamper et al.), shown at 128 px. "
            "PanNuke's folds may not keep every patient's tiles apart, see the README limitations.")
 footer()
