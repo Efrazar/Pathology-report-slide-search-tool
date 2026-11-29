@@ -1,5 +1,5 @@
 # Raw and intermediate data never go in git: scripts recreate them.
-data/
+/data/
 # Python
 __pycache__/
 *.pyc
