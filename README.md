@@ -11,7 +11,7 @@ This project continues my module from the DNA Forge AI x Bio Hackathon (November
 | Track | What | Status |
 |---|---|---|
 | 1. Reports | Trial criteria and T/N stage from TCGA pathology reports, scored against GDC clinical labels | Results below: mean F1 0.83 on 5 criteria, precision 94–97% |
-| 2. Slides | Organ classification and similar-slide search with an open foundation model; site-bias study | Baseline results below: 97.6% organ accuracy, precision at 1 of 0.98, frozen H-optimus-0 on PanNuke. Site-bias study next |
+| 2. Slides | Organ classification and similar-slide search with an open foundation model; site-bias study | Baseline results below: 97.6% organ accuracy, precision at 1 of 0.98, frozen H-optimus-0 on PanNuke. Site-bias study done: the model recognises the hospital (89% of patients, chance 17%), and stain normalisation removes only a small part of it |
 | 3. Demo | Public Streamlit app on the public results | Not started |
 
 ## Results so far (Track 1)
@@ -94,6 +94,45 @@ The nearest tile is the same tissue 98% of the time, against 14% by chance. Prec
 - The regularisation strength C reached the top of its range (100) in two of three rotations. Going from C=1 to C=100 only moved accuracy from 97.3% to 97.6%, so a wider search is unlikely to change the picture.
 - PanNuke is CC BY-NC-SA: these results are for non-commercial research.
 
+## Results so far (Track 2b): can the model tell which hospital a slide came from?
+
+If similar-slide search partly finds "same hospital" instead of "similar tissue", a search tool would quietly favour patients from the lab the query came from. To test this, I took 72 open [TCGA-BRCA](https://portal.gdc.cancer.gov/projects/TCGA-BRCA) diagnostic slides: 6 hospitals (tissue source sites A2, A8, AR, BH, D8, E2), 12 patients each, one slide per patient, and 64 tissue tiles per slide at 0.5 µm/px (4,608 tiles). Every tile was embedded with the same frozen H-optimus-0. Two tests ([`scripts/22_site_bias.py`](scripts/22_site_bias.py)):
+
+- **Site probe.** A logistic regression predicts the hospital from a tile's embedding. Each patient's tiles stay on one side of every split, so the probe can't win by recognising the patient. A re-run with hospital labels shuffled between patients shows what "no signal" scores.
+- **Search check.** For each tile, its 10 nearest tiles from *other* patients. How many come from the same hospital, against that hospital's share of the gallery (chance)?
+
+| Run | Hospitals | Probe per tile | Probe per patient | Probe chance | Search: same hospital | Search chance |
+|---|---|---|---|---|---|---|
+| All slides | 6 | 83.5% | 88.9% | 16.7% | 64.0% | 15.5% |
+| Without A8 | 5 | 82.7% | 88.3% | 20.0% | 57.1% | 18.6% |
+| Stain-normalised | 6 | 75.5% | 77.8% | 16.7% | 59.0% | 15.5% |
+| Stain-normalised, without A8 | 5 | 73.6% | 78.3% | 20.0% | 51.4% | 18.6% |
+| One scanner only (AR, D8, E2) | 3 | 96.6% | 100% | 33.3% | 80.5% | 32.0% |
+| One scanner, stain-normalised | 3 | 92.9% | 96.2% | 33.3% | 74.8% | 32.0% |
+
+Search, share of the 10 nearest tiles (other patients) from the same hospital:
+
+| | A2 | A8 | AR | BH | D8 | E2 |
+|---|---|---|---|---|---|---|
+| Original | 32% | 100% | 71% | 55% | 69% | 57% |
+| Stain-normalised | 21% | 99% | 68% | 58% | 54% | 53% |
+
+**What it shows.**
+- **Yes, strongly.** The probe names the hospital of 89% of patients, against 1 in 6 by chance, and about 64% of a tile's top 10 matches come from its own hospital, against 16% expected.
+- **A8 stands apart, most likely through how it was scanned.** Its tiles match other A8 tiles 99.8% of the time. The slide headers ([`scripts/23_slide_metadata.py`](scripts/23_slide_metadata.py), [`results/tcga_slide_metadata.json`](results/tcga_slide_metadata.json)) show A8 as the only site with no ScanScope ID, and with an inconsistent "20x" at 0.2325 µm/px (20x is normally about 0.5). If that pixel size is wrong, A8's tiles were cut at a different zoom from everyone else's. Likely, not proven.
+- **Colour is only a small part of it.** Macenko stain normalisation ([`scripts/24_stain_normalize_tcga.py`](scripts/24_stain_normalize_tcga.py)) maps every slide to the same H&E colours. It lowers the per-tile probe by 4 to 9 points and the search by 5 to 6. Most of the signal survives.
+- **Different scanner models aren't needed to produce it.** AR, D8 and E2 were all scanned on the same machine (SS1552CNTLR), and the model still tells them apart almost perfectly. Three classes is an easier test than six, so this doesn't mean the effect is larger there, only that it doesn't come from the scanner model.
+- **"Hospital" also means "scanning batch".** Each site's slides were scanned together: E2 on 15–16 April 2011, D8 on 29–30 September 2011, AR in September 2012 and August 2013. Focus, lamp and calibration can drift between sessions even on one machine. This data can't separate the lab from the scanning day.
+- **A2 and BH are mostly confused with each other.** They share a scanner family (SS1436), which fits, but the sample is too small to say more.
+
+**Limitations.**
+- 12 patients per hospital, 6 hospitals, one cancer type. The probe was not tuned (C=1).
+- A high score says the hospitals *can* be told apart, not *why*. Staining protocol, section thickness, slide age, scanning session and patient mix all differ by site at once.
+- With patient-grouped folds, a fold's held-out hospital is slightly under-represented in training. This pulls scores down a little: the shuffled-label runs land below 1/sites (15.4% against 16.7% for six sites, 15.7% against 20% for five). The real scores are therefore slightly conservative.
+- For a search tool, the practical warning holds whatever the cause: without a correction, "similar slides" will lean towards slides from the same hospital and the same scanning batch.
+
+Full numbers and confusion matrices: `results/site_bias*.json`.
+
 ## Layout
 
 ```
@@ -148,7 +187,8 @@ python scripts/24_stain_normalize_tcga.py   # same tiles, one standard H&E colou
 python scripts/11_embed_tiles.py --dataset tcga_norm
 python scripts/22_site_bias.py --part tcga_norm   # how much hospital signal is left without colour?
 python scripts/22_site_bias.py --exclude-sites A8 # without the one hospital on a different scanner
-python scripts/22_site_bias.py --scanner SS1552CNTLR   # only slides from one scanner: what remains is not the scanner
+python scripts/22_site_bias.py --scanner SS1552CNTLR   # AR, D8, E2 on one scanner (A2 has 1 patient there and is left out): what remains is not the scanner
+python scripts/22_site_bias.py --part tcga_norm --scanner SS1552CNTLR
 # full run: same commands without --per-site 3 (12 patients per hospital); tiled slides are skipped
 ```
 
