@@ -45,6 +45,8 @@ ap.add_argument("--k", type=int, default=10, help="neighbours for the search che
 ap.add_argument("--shuffles", type=int, default=5, help="label-shuffled re-runs for the chance check")
 ap.add_argument("--exclude-sites", nargs="*", default=[],
                 help="leave these sites out, e.g. --exclude-sites A8 (A8 was scanned on a different scanner)")
+ap.add_argument("--scanner", help="keep only slides from this scanner (ScanScope ID from script 23), e.g. SS1552CNTLR."
+                " Same scanner for every slide: whatever still separates the sites is not the scanner")
 args = ap.parse_args()
 
 X = np.load(ROOT / "data" / "interim" / "embeddings" / f"{args.model}_{args.part}.npy")
@@ -54,6 +56,12 @@ if args.exclude_sites:
     keep = ~meta.site.isin(args.exclude_sites).to_numpy()
     X, meta = X[keep], meta[keep].reset_index(drop=True)
     print(f"left out sites: {', '.join(args.exclude_sites)}")
+if args.scanner:
+    scan = pd.read_json(ROOT / "results" / "tcga_slide_metadata.json").set_index("patient")["scanner_id"]
+    keep = (meta.patient.map(scan) == args.scanner).to_numpy()
+    X, meta = X[keep], meta[keep].reset_index(drop=True)
+    print(f"only slides from scanner {args.scanner}: " +
+          ", ".join(f"{s} {n}" for s, n in meta.groupby("site").patient.nunique().items()) + " patients")
 site, patient = meta.site.to_numpy(), meta.patient.to_numpy()
 sites = sorted(set(site))
 pts_per_site = meta.groupby("site").patient.nunique()
@@ -124,9 +132,9 @@ print(f"\nwhen the same patient is allowed, {share_same_patient:.1%} of the {arg
 
 if args.model == "smoke":   # never let a smoke test overwrite real results
     raise SystemExit(0)
-name = "site_bias" + ("" if args.part == "tcga" else f"_{args.part}") + "".join(f"_no-{c}" for c in args.exclude_sites)
+name = "site_bias" + ("" if args.part == "tcga" else f"_{args.part}") + "".join(f"_no-{c}" for c in args.exclude_sites) + (f"_scanner-{args.scanner}" if args.scanner else "")
 out = ROOT / "results" / f"{name}.json"
-json.dump(dict(model=args.model, part=args.part, excluded_sites=args.exclude_sites, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
+json.dump(dict(model=args.model, part=args.part, excluded_sites=args.exclude_sites, scanner=args.scanner, n_tiles=len(X), n_patients=int(meta.patient.nunique()), sites=sites,
                cv_splits=n_splits, probe=real, probe_shuffled_labels=chance,
                confusion=confusion_matrix(site, tile_pred, labels=sites).tolist(),
                search=dict(k=args.k, same_site=float(same_site.mean()), chance=float(expected.mean()),
