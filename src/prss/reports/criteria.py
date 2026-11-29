@@ -106,3 +106,13 @@ CRITERIA = {f.__name__: f for f in [
     breast_node_positive_over_20mm, colon_stage_iii, colon_pt4,
     lung_adeno_node_positive, lung_squamous_pt3_or_higher,
 ]}
+
+# For each criterion: a plain-language name, its cancer type, and which GDC labels it needs before
+# GDC can say yes or no (T for T criteria, N for node criteria). Script 05 and the demo app use it.
+INFO = {
+    "breast_node_positive_over_20mm": ("Breast, node-positive and over 20 mm", "TCGA-BRCA", ("pT", "pN")),
+    "colon_stage_iii": ("Colon, node-positive (stage III, unless metastatic)", "TCGA-COAD", ("pN",)),
+    "colon_pt4": ("Colon, pT4", "TCGA-COAD", ("pT",)),
+    "lung_adeno_node_positive": ("Lung adenocarcinoma, node-positive", "TCGA-LUAD", ("pN",)),
+    "lung_squamous_pt3_or_higher": ("Lung squamous, pT3 or higher", "TCGA-LUSC", ("pT",)),
+}

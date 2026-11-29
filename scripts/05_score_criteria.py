@@ -19,20 +19,14 @@ Output: printed table, results/criteria_scores.json
 import json, subprocess
 from pathlib import Path
 from prss.reports.parse import parse
-from prss.reports.criteria import CRITERIA, gdc_row, row
+from prss.reports.criteria import CRITERIA, INFO, gdc_row, row
 
 ROOT = Path(__file__).resolve().parents[1]
 gdc = {json.loads(l)["patient"]: json.loads(l) for l in open(ROOT / "data/interim/gdc_clinical.jsonl")}
 reports = [json.loads(l) for l in open(ROOT / "data/interim/reports.jsonl")]
 
-# For each criterion: its cancer type, and which GDC labels it needs before GDC can say yes or no.
-NEEDS = {
-    "breast_node_positive_over_20mm": ("TCGA-BRCA", ("pT", "pN")),
-    "colon_stage_iii": ("TCGA-COAD", ("pN",)),
-    "colon_pt4": ("TCGA-COAD", ("pT",)),
-    "lung_adeno_node_positive": ("TCGA-LUAD", ("pN",)),
-    "lung_squamous_pt3_or_higher": ("TCGA-LUSC", ("pT",)),
-}
+# For each criterion: its cancer type, and which GDC labels it needs (see criteria.INFO).
+NEEDS = {name: (project, needs) for name, (_, project, needs) in INFO.items()}
 
 rows = []
 for r in reports:

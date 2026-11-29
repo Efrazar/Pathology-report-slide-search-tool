@@ -128,3 +128,24 @@ def test_same_criterion_on_report_and_gdc():
     truth = gdc_row({"project": "TCGA-COAD", "pT": "T3", "pN": "N1b"})
     assert colon_stage_iii(ours) and colon_stage_iii(truth)
     assert gdc_row({"project": "TCGA-COAD", "pT": "Not Reported", "pN": None})["pT"] is None
+
+
+def test_explain_finds_evidence_and_escapes_html():
+    from prss.reports.explain import evaluate, highlight_html, spans
+    text = ("Tumor Size: 2.6 cm. Lymph Nodes: 3 of 14 lymph nodes positive. "
+            "Pathologic Staging (pTNM): pT2 pN1a. <b>x</b>")
+    res = evaluate("TCGA-BRCA", text)
+    ev = res["met"]["breast_node_positive_over_20mm"]
+    marks = spans(text, res, ev)
+    out = highlight_html(text, marks)
+    assert "<mark>3 of 14 lymph nodes positive</mark>" in out
+    assert "<mark>2.6 cm</mark>" in out
+    assert "&lt;b&gt;" in out and "<b>" not in out
+    assert all(a[1] < b[0] for a, b in zip(marks, marks[1:]))    # merged, no overlaps
+
+
+def test_excerpts_keep_only_marked_context():
+    from prss.reports.explain import excerpts_html
+    text = "a" * 500 + "pT2" + "b" * 500
+    out = excerpts_html(text, [(500, 503)], context=10)
+    assert out == "… " + "a" * 10 + "<mark>pT2</mark>" + "b" * 10 + " …"

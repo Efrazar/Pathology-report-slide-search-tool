@@ -12,7 +12,7 @@ This project continues my module from the DNA Forge AI x Bio Hackathon (November
 |---|---|---|
 | 1. Reports | Trial criteria and T/N stage from TCGA pathology reports, scored against GDC clinical labels | Results below: mean F1 0.83 on 5 criteria, precision 94–97% |
 | 2. Slides | Organ classification and similar-slide search with an open foundation model; site-bias study | Baseline results below: 97.6% organ accuracy, precision at 1 of 0.98, frozen H-optimus-0 on PanNuke. Site-bias study done: the model recognises the hospital (89% of patients, chance 17%), and stain normalisation removes only a small part of it |
-| 3. Demo | Public Streamlit app on the public results | Not started |
+| 3. Demo | Public Streamlit app on the public results | In progress: the reports pages (find patients, check a report) run locally |
 
 ## Results so far (Track 1)
 
@@ -142,8 +142,28 @@ scripts/            numbered steps, run in order
 tests/              unit tests for the helpers (pytest)
 results/            small committed result files
 data/               downloads and intermediate files (git-ignored; scripts recreate it)
-app/                Streamlit demo (Track 3)
+app/                Streamlit demo (Track 3); app/data/ holds its small committed data bundle
 ```
+
+## Run the demo (Track 3)
+
+The app never runs a model or reads `data/`: it reads a small bundle in `app/data/`, committed to git
+(licences in [`app/data/README.md`](app/data/README.md)). Build or refresh the bundle after Track 1:
+
+```bash
+python scripts/30_build_app_bundle.py --part reports   # needs data/interim from scripts 01 and 02
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py                     # http://localhost:8501
+```
+
+Or in a container, for a VPS or any container host:
+
+```bash
+docker build -t prss-demo . && docker run -p 8501:8501 prss-demo
+```
+
+On [Streamlit Community Cloud](https://share.streamlit.io): New app, this repository, branch `main`,
+main file `app/streamlit_app.py`. It reads `app/requirements.txt` on its own.
 
 ## Run Track 1
 
