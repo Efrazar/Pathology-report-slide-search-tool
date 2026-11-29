@@ -62,6 +62,13 @@ if args.scanner:
     X, meta = X[keep], meta[keep].reset_index(drop=True)
     print(f"only slides from scanner {args.scanner}: " +
           ", ".join(f"{s} {n}" for s, n in meta.groupby("site").patient.nunique().items()) + " patients")
+# grouped CV needs a few patients per site to hold some out: drop sites left too small by the filters
+few = meta.groupby("site").patient.nunique().loc[lambda s: s < 3]
+if len(few):
+    print("too few patients to test, left out: " + ", ".join(f"{s} ({n})" for s, n in few.items()))
+    keep = ~meta.site.isin(few.index).to_numpy()
+    X, meta = X[keep], meta[keep].reset_index(drop=True)
+    args.exclude_sites = args.exclude_sites + list(few.index)
 site, patient = meta.site.to_numpy(), meta.patient.to_numpy()
 sites = sorted(set(site))
 pts_per_site = meta.groupby("site").patient.nunique()
