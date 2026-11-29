@@ -1,0 +1,63 @@
+{
+ "model": "hoptimus0",
+ "part": "tcga_norm",
+ "excluded_sites": [
+  "A2"
+ ],
+ "scanner": "SS1552CNTLR",
+ "n_tiles": 1664,
+ "n_patients": 26,
+ "sites": [
+  "AR",
+  "D8",
+  "E2"
+ ],
+ "cv_splits": 4,
+ "probe": {
+  "tile_accuracy": 0.9290865384615384,
+  "tile_balanced_accuracy": 0.9318012716450216,
+  "patient_accuracy": 0.9615384615384616
+ },
+ "probe_shuffled_labels": {
+  "tile_accuracy": 0.3092548076923077,
+  "tile_balanced_accuracy": 0.2922331574675324,
+  "patient_accuracy": 0.3230769230769231
+ },
+ "confusion": [
+  [
+   646,
+   16,
+   42
+  ],
+  [
+   38,
+   470,
+   4
+  ],
+  [
+   17,
+   1,
+   430
+  ]
+ ],
+ "search": {
+  "k": 10,
+  "same_site": 0.7480168269230769,
+  "chance": 0.32000000000000006,
+  "per_site": {
+   "AR": {
+    "same_site": 0.8394886363636364,
+    "chance": 0.39999999999999997
+   },
+   "D8": {
+    "same_site": 0.6951171875,
+    "chance": 0.28000000000000014
+   },
+   "E2": {
+    "same_site": 0.6647321428571429,
+    "chance": 0.24000000000000007
+   }
+  },
+  "same_patient_when_allowed": 0.7573918269230769
+ }
+}
