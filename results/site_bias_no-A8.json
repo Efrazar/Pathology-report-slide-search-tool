@@ -1,0 +1,92 @@
+{
+ "model": "hoptimus0",
+ "part": "tcga",
+ "excluded_sites": [
+  "A8"
+ ],
+ "n_tiles": 3840,
+ "n_patients": 60,
+ "sites": [
+  "A2",
+  "AR",
+  "BH",
+  "D8",
+  "E2"
+ ],
+ "cv_splits": 4,
+ "probe": {
+  "tile_accuracy": 0.82734375,
+  "tile_balanced_accuracy": 0.82734375,
+  "patient_accuracy": 0.8833333333333333
+ },
+ "probe_shuffled_labels": {
+  "tile_accuracy": 0.15651041666666665,
+  "tile_balanced_accuracy": 0.1565104166666667,
+  "patient_accuracy": 0.13666666666666666
+ },
+ "confusion": [
+  [
+   430,
+   13,
+   205,
+   62,
+   58
+  ],
+  [
+   2,
+   719,
+   5,
+   6,
+   36
+  ],
+  [
+   107,
+   7,
+   638,
+   11,
+   5
+  ],
+  [
+   16,
+   69,
+   17,
+   656,
+   10
+  ],
+  [
+   2,
+   24,
+   5,
+   3,
+   734
+  ]
+ ],
+ "search": {
+  "k": 10,
+  "same_site": 0.5711458333333334,
+  "chance": 0.18644067796610167,
+  "per_site": {
+   "A2": {
+    "same_site": 0.32473958333333336,
+    "chance": 0.18644067796610167
+   },
+   "AR": {
+    "same_site": 0.70703125,
+    "chance": 0.18644067796610167
+   },
+   "BH": {
+    "same_site": 0.553515625,
+    "chance": 0.18644067796610167
+   },
+   "D8": {
+    "same_site": 0.6911458333333333,
+    "chance": 0.18644067796610167
+   },
+   "E2": {
+    "same_site": 0.579296875,
+    "chance": 0.18644067796610167
+   }
+  },
+  "same_patient_when_allowed": 0.77890625
+ }
+}
